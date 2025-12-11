@@ -8,6 +8,7 @@ export class NoticiaProyecto {
     public titulo: string;
     public fecha: Date;
     public descripcion: string;
+    public imagenUrl?: string;
     public estado: NoticiaEstado;
     public empresaId: number;
     public validadoPor?: number;
@@ -21,6 +22,7 @@ export class NoticiaProyecto {
         this.titulo = data.titulo;
         this.fecha = data.fecha;
         this.descripcion = data.descripcion;
+        this.imagenUrl = data.imagenUrl;
         this.estado = data.estado || 'pendiente';
         this.empresaId = data.empresaId;
         this.validadoPor = data.validadoPor;
@@ -73,16 +75,10 @@ export class NoticiaProyecto {
     }
 
     /**
-     * Archiva la noticia (cambia estado a rechazado sin motivo específico)
+     * Archiva la noticia
      */
     public archivar(): void {
-        if (this.estado === 'validado') {
-            throw new Error('No se pueden archivar noticias ya validadas');
-        }
-        this.estado = 'rechazado';
-        if (!this.motivoRechazo) {
-            this.motivoRechazo = 'Archivado';
-        }
+        this.estado = 'archivada';
     }
 
     /**
@@ -104,6 +100,13 @@ export class NoticiaProyecto {
      */
     public estaRechazada(): boolean {
         return this.estado === 'rechazado';
+    }
+
+    /**
+     * Verifica si la noticia está archivada
+     */
+    public estaArchivada(): boolean {
+        return this.estado === 'archivada';
     }
 
     /**
@@ -141,6 +144,7 @@ export class NoticiaProyecto {
             titulo: this.titulo,
             fecha: this.fecha,
             descripcion: this.descripcion,
+            imagenUrl: this.imagenUrl,
             estado: this.estado,
             empresaId: this.empresaId,
             validadoPor: this.validadoPor,

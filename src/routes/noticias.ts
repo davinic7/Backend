@@ -8,6 +8,7 @@ import { UsuarioRepository } from '../repositories/UsuarioRepository';
 import { authenticate, optionalAuthenticate } from '../middleware/auth';
 import { authorize } from '../middleware/authorize';
 import { validate, noticiaSchemas } from '../middleware/validate';
+import { upload } from '../middleware/upload';
 
 const router = Router();
 const db = Database.getInstance();
@@ -77,6 +78,7 @@ router.post(
     '/',
     authenticate(usuarioService),
     authorize(['empresa']),
+    upload.single('imagen'),
     validate(noticiaSchemas.create),
     noticiaController.crear
 );
@@ -94,6 +96,7 @@ router.put(
     '/:id',
     authenticate(usuarioService),
     authorize(['admin', 'empresa']),
+    upload.single('imagen'),
     validate(noticiaSchemas.update),
     noticiaController.actualizar
 );

@@ -19,8 +19,11 @@ export class UsuarioService {
     /**
      * Obtiene todos los usuarios
      */
-    async obtenerTodos(): Promise<Usuario[]> {
-        return await this.usuarioRepository.findAll();
+    /**
+     * Obtiene todos los usuarios
+     */
+    async obtenerTodos(filters: any = {}, page: number = 1, limit: number = 20): Promise<{ usuarios: Usuario[], total: number }> {
+        return await this.usuarioRepository.findWithFilters(filters, page, limit);
     }
 
     /**
@@ -124,6 +127,38 @@ export class UsuarioService {
         await this.usuarioRepository.update(id, { contrasenaHash: usuario.contrasenaHash });
 
         return true;
+    }
+
+    /**
+     * Resetea la contraseña de un usuario (Admin)
+     */
+    async resetPassword(id: number, nuevaContrasena: string): Promise<boolean> {
+        const usuario = await this.usuarioRepository.findById(id);
+        if (!usuario) {
+            throw new Error('Usuario no encontrado');
+        }
+
+        const contrasenaHash = await Usuario.hashContrasena(nuevaContrasena);
+        await this.usuarioRepository.update(id, { contrasenaHash });
+
+        return true;
+    }
+
+    /**
+     * Asigna un rol a un usuario (Admin)
+     */
+    async assignRole(id: number, rol: UserRole): Promise<Usuario> {
+        const usuario = await this.usuarioRepository.findById(id);
+        if (!usuario) {
+            throw new Error('Usuario no encontrado');
+        }
+
+        const updatedUser = await this.usuarioRepository.update(id, { rol });
+        if (!updatedUser) {
+            throw new Error('Error al actualizar el rol');
+        }
+
+        return updatedUser;
     }
 
     /**

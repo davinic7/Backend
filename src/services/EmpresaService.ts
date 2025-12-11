@@ -12,8 +12,11 @@ export class EmpresaService {
     /**
      * Obtiene todas las empresas
      */
-    async obtenerTodas(): Promise<Empresa[]> {
-        return await this.empresaRepository.findAll();
+    /**
+     * Obtiene todas las empresas
+     */
+    async obtenerTodas(filters: any = {}, page: number = 1, limit: number = 20): Promise<{ empresas: Empresa[], total: number }> {
+        return await this.empresaRepository.findWithFilters(filters, page, limit);
     }
 
     /**
@@ -190,5 +193,17 @@ export class EmpresaService {
         });
 
         return stats;
+    }
+
+    /**
+     * Valida o invalida una empresa
+     */
+    async validar(id: number, validado: boolean): Promise<Empresa> {
+        const empresa = await this.empresaRepository.findById(id);
+        if (!empresa) {
+            throw new Error('Empresa no encontrada');
+        }
+
+        return await this.empresaRepository.update(id, { validado } as any) as Empresa;
     }
 }

@@ -12,8 +12,11 @@ export class NoticiaProyectoService {
     /**
      * Obtiene todas las noticias
      */
-    async obtenerTodas(): Promise<NoticiaProyecto[]> {
-        return await this.noticiaRepository.findAll();
+    /**
+     * Obtiene noticias con filtros y paginación
+     */
+    async obtenerTodas(filters: any = {}, page: number = 1, limit: number = 20): Promise<{ noticias: NoticiaProyecto[], total: number }> {
+        return await this.noticiaRepository.findWithFilters(filters, page, limit);
     }
 
     /**
@@ -150,6 +153,26 @@ export class NoticiaProyectoService {
             validadoPor: noticia.validadoPor,
             fechaValidacion: noticia.fechaValidacion,
             motivoRechazo: noticia.motivoRechazo
+        });
+    }
+
+    /**
+     * Archiva una noticia (acción del admin)
+     */
+    async archivar(id: number, adminId: number): Promise<NoticiaProyecto | null> {
+        const noticia = await this.noticiaRepository.findById(id);
+        if (!noticia) {
+            throw new Error('Noticia no encontrada');
+        }
+
+        // Archivar la noticia
+        noticia.archivar();
+
+        // Actualizar en la base de datos
+        return await this.noticiaRepository.update(id, {
+            estado: noticia.estado,
+            validadoPor: adminId,
+            fechaValidacion: new Date()
         });
     }
 

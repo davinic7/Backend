@@ -10,9 +10,16 @@ import { swaggerUi, swaggerSpec } from './config/swagger';
 const app: Application = express();
 
 // Security middleware
+// Security middleware
 app.use(helmet());
+
+// Parse CORS origin
+const origin = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map(url => url.trim())
+    : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002', 'http://localhost:3003', 'http://localhost:5173'];
+
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3001',
+    origin: origin,
     credentials: true
 }));
 
@@ -26,8 +33,14 @@ app.use('/api/', limiter);
 // Body parsing middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static('uploads')); // Serve uploaded images
 
 // Logging middleware
+app.use((req, res, next) => {
+    console.log(`[DEBUG] Request: ${req.method} ${req.url}`);
+    next();
+});
+
 if (process.env.NODE_ENV !== 'test') {
     app.use(morgan('combined'));
 }
@@ -43,7 +56,7 @@ const apiVersion = process.env.API_VERSION || 'v1';
 app.use(`/api/${apiVersion}`, routes);
 
 // Root endpoint
-app.get('/', (req, res) => {
+app.get('/', (_req: express.Request, res: express.Response) => {
     res.json({
         message: 'Portal del Parque Industrial de Catamarca - API',
         version: '1.0.0',

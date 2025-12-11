@@ -107,6 +107,22 @@ router.put(
 
 /**
  * @swagger
+ * /empresas/:id/validar:
+ *   put:
+ *     summary: Valida o invalida una empresa
+ *     tags: [Empresas]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.put(
+    '/:id/validar',
+    authenticate(usuarioService),
+    authorize(['admin']),
+    empresaController.validar
+);
+
+/**
+ * @swagger
  * /empresas/:id:
  *   delete:
  *     summary: Elimina una empresa

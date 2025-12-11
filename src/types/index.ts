@@ -70,7 +70,8 @@ export interface NoticiaProyectoData {
     titulo: string;
     fecha: Date;
     descripcion: string;
-    estado: 'pendiente' | 'validado' | 'rechazado';
+    imagenUrl?: string;
+    estado: 'pendiente' | 'validado' | 'rechazado' | 'archivada';
     empresaId: number;
     validadoPor?: number;
     fechaValidacion?: Date;
@@ -80,5 +81,5 @@ export interface NoticiaProyectoData {
 }
 
 export type UserRole = 'admin' | 'empresa' | 'visitante';
-export type NoticiaEstado = 'pendiente' | 'validado' | 'rechazado';
+export type NoticiaEstado = 'pendiente' | 'validado' | 'rechazado' | 'archivada';
 export type ServicioTipo = 'incentivo_fiscal' | 'capacitacion' | 'asistencia_tecnica' | 'financiamiento' | 'otro';

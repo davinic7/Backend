@@ -10,14 +10,28 @@ export class EmpresaController {
     }
 
     /**
-     * GET /empresas - Obtiene todas las empresas
+     * GET /empresas - Obtiene todas las empresas con filtros y paginación
      */
     obtenerTodas = async (req: AuthRequest, res: Response, next: NextFunction) => {
         try {
-            const empresas = await this.empresaService.obtenerTodas();
+            const page = parseInt(req.query.page as string) || 1;
+            const limit = parseInt(req.query.limit as string) || 20;
+            const filters = {
+                rubro: req.query.rubro,
+                ubicacion: req.query.ubicacion,
+                exporta: req.query.exporta === 'true' ? true : req.query.exporta === 'false' ? false : undefined,
+                importa: req.query.importa === 'true' ? true : req.query.importa === 'false' ? false : undefined,
+                validado: req.query.validado === 'true' ? true : req.query.validado === 'false' ? false : undefined,
+                search: req.query.search
+            };
+
+            const result = await this.empresaService.obtenerTodas(filters, page, limit);
             res.json({
                 success: true,
-                data: empresas.map(e => e.toJSON())
+                data: result.empresas.map(e => e.toJSON()),
+                total: result.total,
+                page,
+                limit
             });
         } catch (error) {
             next(error);
@@ -27,16 +41,20 @@ export class EmpresaController {
     /**
      * GET /empresas/:id - Obtiene una empresa por ID
      */
+    /**
+     * GET /empresas/:id - Obtiene una empresa por ID
+     */
     obtenerPorId = async (req: AuthRequest, res: Response, next: NextFunction) => {
         try {
             const id = parseInt(req.params.id);
             const empresa = await this.empresaService.obtenerPorId(id);
 
             if (!empresa) {
-                return res.status(404).json({
+                res.status(404).json({
                     success: false,
                     error: 'Empresa no encontrada'
                 });
+                return;
             }
 
             res.json({
@@ -73,10 +91,11 @@ export class EmpresaController {
             const empresa = await this.empresaService.actualizar(id, req.body);
 
             if (!empresa) {
-                return res.status(404).json({
+                res.status(404).json({
                     success: false,
                     error: 'Empresa no encontrada'
                 });
+                return;
             }
 
             res.json({
@@ -107,6 +126,34 @@ export class EmpresaController {
     };
 
     /**
+     * PUT /empresas/:id/validar - Valida o invalida una empresa
+     */
+    validar = async (req: AuthRequest, res: Response, next: NextFunction) => {
+        try {
+            const id = parseInt(req.params.id);
+            const { validado } = req.body;
+
+            if (validado === undefined) {
+                res.status(400).json({
+                    success: false,
+                    error: 'El campo validado es requerido'
+                });
+                return;
+            }
+
+            const empresa = await this.empresaService.validar(id, validado);
+
+            res.json({
+                success: true,
+                data: empresa.toJSON(),
+                message: `Empresa ${validado ? 'validada' : 'invalidada'} exitosamente`
+            });
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    /**
      * GET /empresas/rubro/:rubro - Obtiene empresas por rubro
      */
     obtenerPorRubro = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -126,7 +173,7 @@ export class EmpresaController {
     /**
      * GET /empresas/exportadoras - Obtiene empresas exportadoras
      */
-    obtenerExportadoras = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    obtenerExportadoras = async (_req: AuthRequest, res: Response, next: NextFunction) => {
         try {
             const empresas = await this.empresaService.obtenerExportadoras();
 
@@ -142,7 +189,7 @@ export class EmpresaController {
     /**
      * GET /empresas/estadisticas - Obtiene estadísticas de empresas
      */
-    obtenerEstadisticas = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    obtenerEstadisticas = async (_req: AuthRequest, res: Response, next: NextFunction) => {
         try {
             const stats = await this.empresaService.obtenerEstadisticas();
 

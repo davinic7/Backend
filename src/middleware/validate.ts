@@ -138,7 +138,7 @@ export const noticiaSchemas = {
         accion: Joi.string().valid('validar', 'rechazar').required(),
         motivo: Joi.string().when('accion', {
             is: 'rechazar',
-            then: Joi.required().trim().min(1),
+            then: Joi.string().required().trim().min(1),
             otherwise: Joi.optional()
         })
     })

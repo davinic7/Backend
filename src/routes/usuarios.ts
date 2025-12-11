@@ -134,4 +134,36 @@ router.post(
     usuarioController.cambiarContrasena
 );
 
+/**
+ * @swagger
+ * /usuarios/:id/reset-password:
+ *   post:
+ *     summary: Resetea la contraseña de un usuario (Admin)
+ *     tags: [Usuarios]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post(
+    '/:id/reset-password',
+    authenticate(usuarioService),
+    authorize(['admin']),
+    usuarioController.resetPassword
+);
+
+/**
+ * @swagger
+ * /usuarios/:id/assign-role:
+ *   put:
+ *     summary: Asigna un rol a un usuario (Admin)
+ *     tags: [Usuarios]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.put(
+    '/:id/assign-role',
+    authenticate(usuarioService),
+    authorize(['admin']),
+    usuarioController.assignRole
+);
+
 export default router;

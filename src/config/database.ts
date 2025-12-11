@@ -11,7 +11,10 @@ const poolConfig: PoolConfig = {
     password: process.env.DB_PASSWORD,
     max: parseInt(process.env.DB_MAX_CONNECTIONS || '20'),
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 2000,
+    connectionTimeoutMillis: 10000, // Aumentado para conexiones remotas
+    ssl: process.env.DB_HOST !== 'localhost' || process.env.DB_SSL === 'true' 
+        ? { rejectUnauthorized: false } 
+        : false,
 };
 
 class Database {
@@ -43,9 +46,17 @@ class Database {
             const client = await this.pool.connect();
             console.log('✅ Database connected successfully');
 
-            // Enable PostGIS extension
-            await client.query('CREATE EXTENSION IF NOT EXISTS postgis;');
-            console.log('✅ PostGIS extension enabled');
+            // Try to enable PostGIS extension (optional)
+            try {
+                await client.query('CREATE EXTENSION IF NOT EXISTS postgis;');
+                console.log('✅ PostGIS extension enabled');
+            } catch (postgisError: any) {
+                if (postgisError.code === '0A000' || postgisError.message.includes('not available')) {
+                    console.log('⚠️  PostGIS no está disponible (continuando sin funciones geoespaciales)');
+                } else {
+                    throw postgisError;
+                }
+            }
 
             client.release();
         } catch (error) {

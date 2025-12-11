@@ -12,20 +12,37 @@ export class NoticiaProyectoController {
     /**
      * GET /noticias - Obtiene noticias (validadas para público, todas para admin)
      */
+    /**
+     * GET /noticias - Obtiene noticias (validadas para público, todas para admin)
+     */
     obtenerTodas = async (req: AuthRequest, res: Response, next: NextFunction) => {
         try {
-            let noticias;
+            const page = parseInt(req.query.page as string) || 1;
+            const limit = parseInt(req.query.limit as string) || 20;
 
-            // Admin puede ver todas, otros solo validadas
+            const filters: any = {
+                search: req.query.search,
+                empresaId: req.query.empresaId
+            };
+
+            // Admin puede ver todas y filtrar por estado
             if (req.user && req.user.rol === 'admin') {
-                noticias = await this.noticiaService.obtenerTodas();
+                if (req.query.estado) {
+                    filters.estado = req.query.estado;
+                }
             } else {
-                noticias = await this.noticiaService.obtenerValidadas();
+                // Usuarios no admin solo ven validadas
+                filters.estado = 'validado';
             }
+
+            const result = await this.noticiaService.obtenerTodas(filters, page, limit);
 
             res.json({
                 success: true,
-                data: noticias.map(n => n.toJSON())
+                data: result.noticias.map(n => n.toJSON()),
+                total: result.total,
+                page,
+                limit
             });
         } catch (error) {
             next(error);
@@ -35,7 +52,7 @@ export class NoticiaProyectoController {
     /**
      * GET /noticias/pendientes - Obtiene noticias pendientes (solo admin)
      */
-    obtenerPendientes = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    obtenerPendientes = async (_req: AuthRequest, res: Response, next: NextFunction) => {
         try {
             const noticias = await this.noticiaService.obtenerPendientes();
 
@@ -57,19 +74,21 @@ export class NoticiaProyectoController {
             const noticia = await this.noticiaService.obtenerPorId(id);
 
             if (!noticia) {
-                return res.status(404).json({
+                res.status(404).json({
                     success: false,
                     error: 'Noticia no encontrada'
                 });
+                return;
             }
 
             // Verificar permisos: solo admin o empresa dueña puede ver noticias no validadas
             if (noticia.estado !== 'validado') {
                 if (!req.user || (req.user.rol !== 'admin' && req.user.empresaId !== noticia.empresaId)) {
-                    return res.status(403).json({
+                    res.status(403).json({
                         success: false,
                         error: 'No tiene permisos para ver esta noticia'
                     });
+                    return;
                 }
             }
 
@@ -105,13 +124,19 @@ export class NoticiaProyectoController {
     crear = async (req: AuthRequest, res: Response, next: NextFunction) => {
         try {
             if (!req.user || !req.user.empresaId) {
-                return res.status(403).json({
+                res.status(403).json({
                     success: false,
                     error: 'Debe estar asociado a una empresa para crear noticias'
                 });
+                return;
             }
 
-            const noticia = await this.noticiaService.crear(req.body, req.user.empresaId);
+            const data = { ...req.body };
+            if ((req as any).file) {
+                data.imagenUrl = `/uploads/${(req as any).file.filename}`;
+            }
+
+            const noticia = await this.noticiaService.crear(data, req.user.empresaId);
 
             res.status(201).json({
                 success: true,
@@ -131,13 +156,19 @@ export class NoticiaProyectoController {
             const id = parseInt(req.params.id);
             const empresaId = req.user?.rol === 'empresa' ? req.user.empresaId : undefined;
 
-            const noticia = await this.noticiaService.actualizar(id, req.body, empresaId);
+            const data = { ...req.body };
+            if ((req as any).file) {
+                data.imagenUrl = `/uploads/${(req as any).file.filename}`;
+            }
+
+            const noticia = await this.noticiaService.actualizar(id, data, empresaId);
 
             if (!noticia) {
-                return res.status(404).json({
+                res.status(404).json({
                     success: false,
                     error: 'Noticia no encontrada'
                 });
+                return;
             }
 
             res.json({
@@ -159,10 +190,11 @@ export class NoticiaProyectoController {
             const { accion, motivo } = req.body;
 
             if (!req.user) {
-                return res.status(401).json({
+                res.status(401).json({
                     success: false,
                     error: 'No autenticado'
                 });
+                return;
             }
 
             let noticia;
@@ -170,11 +202,14 @@ export class NoticiaProyectoController {
                 noticia = await this.noticiaService.validar(id, req.user.id);
             } else if (accion === 'rechazar') {
                 noticia = await this.noticiaService.rechazar(id, req.user.id, motivo);
+            } else if (accion === 'archivar') {
+                noticia = await this.noticiaService.archivar(id, req.user.id);
             } else {
-                return res.status(400).json({
+                res.status(400).json({
                     success: false,
                     error: 'Acción inválida'
                 });
+                return;
             }
 
             res.json({
